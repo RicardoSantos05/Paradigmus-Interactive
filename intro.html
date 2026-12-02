@@ -97,11 +97,16 @@ const SH=[];const shake=()=>{};
 const flashEl=$('flash');function flash(a,dur){flashEl.animate([{opacity:a},{opacity:0}],{duration:dur,easing:'cubic-bezier(.2,.7,.3,1)'})}
 
 /* ---------- timeline (ms) ---------- */
-const CHG=1450;const T_IN=250,T_GO=1050,T_B=1400,T_FACE=1000,T_CONT=780,T_EXT0=T_B+T_CONT+40,T_EXT=420,T_CHL=T_B+T_FACE+80,T_CHR=T_EXT0+T_EXT+60,T_CHD=260,
-  T_BOARD=Math.max(T_CHL,T_CHR)+T_CHD+170,T_ON=T_BOARD+420,T_ZM=T_ON+380,T_ZMD=720,T_SW=T_ZM+T_ZMD,T_OUT=T_SW+60,T_OUTD=1330,T_BACK=T_OUT+T_OUTD+120,T_BACKD=380,T_DOCK=T_BACK+T_BACKD,T_DONE=T_DOCK+CHG+3900;
+const CHG=900;const T_IN=250,T_GO=1050,T_B=1400,T_FACE=1000,T_CONT=780,T_EXT0=T_B+T_CONT+40,T_EXT=420,T_CHL=T_B+T_FACE+80,T_CHR=T_EXT0+T_EXT+60,T_CHD=260,
+  T_BOARD=Math.max(T_CHL,T_CHR)+T_CHD+340,T_ON=T_BOARD+420,T_ZM=T_ON+380,T_ZMD=720,T_SW=T_ZM+T_ZMD,T_OUT=T_SW+60,T_OUTD=1330,T_BACK=T_OUT+T_OUTD+120,T_BACKD=150,T_DOCK=T_BACK+T_BACKD,T_DONE=T_DOCK+CHG+3900;
 
 /* ---------- geometry ---------- */
 let S=1,M=null,UL=-80,UR=1260;
+const HNG=300;
+function hinge(f,t,T,left){const tip=left?CHX.L-20:CHX.R+20,open=left?CHX.L+22:CHX.R-22,q=(t-T)/T_CHD;if(t<T)return null;let sx,sy,P;
+  if(q<1){const e=1-Math.pow(1-q,3);sx=Math.max(.02,e);sy=.07;P=[lerp(tip,open,e),-32.5]}
+  else{const h=clamp((t-T-T_CHD)/HNG),sp=h<=0?0:1-Math.exp(-6*h)*Math.cos(12*h);sx=1;sy=.07+.93*sp;P=[open,-32.5-15.75*sy]}
+  f.setAttribute('opacity','1');f.setAttribute('transform','translate('+tip+' -32.5) scale('+sx.toFixed(4)+' '+sy.toFixed(4)+') translate('+(-tip)+' 32.5)');return P}
 const markT=(s,tx,ty)=>'translate('+tx.toFixed(3)+' '+ty.toFixed(3)+') scale('+s.toFixed(5)+') translate(-301.4 32)';
 function geo(){const r=$('stage').getBoundingClientRect(),u=r.width/1420,hmax=Math.min(.36*H,.62*W*64/250);S=hmax/(64*u);M=$('sv').getScreenCTM();document.querySelectorAll('.ol').forEach(e=>e.setAttribute('stroke-width',(2.2/(S*M.a)).toFixed(3)))}
 const wp=(x,y)=>[M.a*x+M.e,M.d*y+M.f];
@@ -136,22 +141,20 @@ function frame(now){if(!running)return;requestAnimationFrame(frame);const t=now-
     /* brother 1 prints the face, row by row */
     if(t<T_B+T_FACE){const q=clamp((t-T_B)/T_FACE),h=68*q,ph=q*9,fr=ph%1,dir=Math.floor(ph)%2;fillR.setAttribute('height',h.toFixed(2));A=mp(lerp(236.7,346.1,dir?1-fr:fr),-66+h);aSp=1}
     else{fillR.setAttribute('height','80');
-      if(t<T_CHL){const q=eIO(clamp((t-T_B-T_FACE)/(T_CHL-T_B-T_FACE)));const a0=mp(236.7,2),a1=mp(...OL[0]);A=[lerp(a0[0],a1[0],q),lerp(a0[1],a1[1],q)]}
-      else if(t<T_CHL+T_CHD){const q=clamp((t-T_CHL)/T_CHD);mLo.setAttribute('stroke-dashoffset',(1-q).toFixed(4));A=mp(...at(OL,q));aSp=1}
-      else{mLo.setAttribute('stroke-dashoffset','0');A=mp(...OL[OL.length-1])}}
+      if(t<T_CHL){const q=eIO(clamp((t-T_B-T_FACE)/(T_CHL-T_B-T_FACE)));const a0=mp(236.7,2),a1=mp(CHX.L-20,-32.5);A=[lerp(a0[0],a1[0],q),lerp(a0[1],a1[1],q)]}
+      else{const P=hinge(mLf,t,T_CHL,true);A=mp(...P);aSp=t<T_CHL+T_CHD?1:0}}
     /* brother 2 draws the outline, then pulls the depth out of it */
     if(t<T_B+T_CONT){const q=clamp((t-T_B)/T_CONT);mOut.setAttribute('stroke-dashoffset',(1-q).toFixed(4));B=mp(...at(OR,q));bSp=1}
     else if(t<T_EXT0){mOut.setAttribute('stroke-dashoffset','0');B=mp(...OR[OR.length-1])}
     else if(t<T_EXT0+T_EXT){const q=clamp((t-T_EXT0)/T_EXT),e=eIO(q);$('mLy').setAttribute('opacity','1');mLy.forEach(l=>l.setAttribute('transform','translate('+(DX*l.dataset.k*e).toFixed(2)+' 0)'));B=mp(346.1+DX*e,-32-30*Math.sin(q*Math.PI*4));bSp=1}
-    else if(t<T_CHR){$('mLy').setAttribute('opacity','1');mLy.forEach(l=>l.setAttribute('transform','translate('+(DX*l.dataset.k).toFixed(2)+' 0)'));const q=eIO(clamp((t-T_EXT0-T_EXT)/(T_CHR-T_EXT0-T_EXT)));const b0=mp(366.1,-32),b1=mp(...OR2[0]);B=[lerp(b0[0],b1[0],q),lerp(b0[1],b1[1],q)]}
-    else if(t<T_CHR+T_CHD){const q=clamp((t-T_CHR)/T_CHD);mRo.setAttribute('stroke-dashoffset',(1-q).toFixed(4));B=mp(...at(OR2,q));bSp=1}
-    else{mRo.setAttribute('stroke-dashoffset','0');B=mp(...OR2[OR2.length-1])}
+    else if(t<T_CHR){$('mLy').setAttribute('opacity','1');mLy.forEach(l=>l.setAttribute('transform','translate('+(DX*l.dataset.k).toFixed(2)+' 0)'));const q=eIO(clamp((t-T_EXT0-T_EXT)/(T_CHR-T_EXT0-T_EXT)));const b0=mp(366.1,-32),b1=mp(CHX.R+20,-32.5);B=[lerp(b0[0],b1[0],q),lerp(b0[1],b1[1],q)]}
+    else{const P=hinge(mRf,t,T_CHR,false);B=mp(...P);bSp=t<T_CHR+T_CHD?1:0}
     mOut.setAttribute('opacity',(1-clamp((t-T_EXT0-T_EXT)/300)).toFixed(3));
     /* the hooks solidify once drawn */
-    [[mLf,mLo,T_CHL],[mRf,mRo,T_CHR]].forEach(([f,o,T])=>{const q=clamp((t-T-T_CHD+40)/160);f.setAttribute('opacity',q.toFixed(3));o.setAttribute('opacity',(1-q).toFixed(3));if(q>0&&q<.2&&!f.done){f.done=1;const p=T===T_CHL?mp(CHX.L,-32.5):mp(CHX.R,-32.5);sparks(p[0],p[1],10,4,380,T===T_CHL?.2:.85)}});
+    [[mLf,mLo,T_CHL],[mRf,mRo,T_CHR]].forEach(([f,o,T])=>{o.setAttribute('opacity','0');const q=clamp((t-T-T_CHD-60)/160);if(q>0&&q<.2&&!f.done){f.done=1;const p=T===T_CHL?mp(CHX.L,-32.5):mp(CHX.R,-32.5);sparks(p[0],p[1],10,4,380,T===T_CHL?.2:.85)}});
     /* boarding: each brother slides into the cut of the R, like a pilot into his seat */
     if(t>=T_BOARD){const q1=eIO(clamp((t-T_BOARD)/220)),q2=eIC(clamp((t-T_BOARD-220)/(T_ON-T_BOARD-220)));
-      const aE=mp(222,-32.5),bE=mp(384,-32.5),c=mp(291.4,-32.5);const aP=mp(...OL[OL.length-1]),bP=mp(...OR2[OR2.length-1]);
+      const aE=mp(222,-32.5),bE=mp(384,-32.5),c=mp(291.4,-32.5);const aP=mp(CHX.L+22,-48.25),bP=mp(CHX.R-22,-48.25);
       A=q2>0?[lerp(aE[0],c[0],q2),lerp(aE[1],c[1],q2)]:[lerp(aP[0],aE[0],q1),lerp(aP[1],aE[1],q1)];B=q2>0?[lerp(bE[0],c[0],q2),lerp(bE[1],c[1],q2)]:[lerp(bP[0],bE[0],q1),lerp(bP[1],bE[1],q1)];aS=bS=1-.75*q2;
       if(q2>0)mCut.setAttribute('opacity',(.55*q2).toFixed(3))}}
   /* trails + lights */
@@ -190,7 +193,7 @@ function frame(now){if(!running)return;requestAnimationFrame(frame);const t=now-
         const v=ft<SH?1-eo4(ft/SH):(ft>=SH+HG&&ft<SH+HG+SN?Math.pow((ft-SH-HG)/SN,2):0);if(v>.05){const dd=ft<SH?1:-1;[[xl,dd,'244,242,234'],[xr,-dd,'110,150,255']].forEach(([x,d,col])=>{const [X,Y]=wp(x,-32.5),L=v*W*.18,gr=g.createLinearGradient(X,0,X+d*L,0);gr.addColorStop(0,'rgba('+col+','+(.75*v)+')');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.fillRect(Math.min(X,X+d*L),Y-2.5*v-1,L,5*v+2)})}}}
     else{const st=Math.sin(t/55)*.6;xl=UL-st+sqx(UL,t);xr=UR+st+sqx(UR,t);rotL=Math.sin(t/70)*1.5;rotR=-rotL;tens=1;sx=.62-.012*(1+Math.sin(t/45))}
     const hk=(x,cx,k,r,sx)=>'translate('+x.toFixed(2)+' -32.5) rotate('+r.toFixed(2)+') scale('+(k*sx).toFixed(4)+' '+(k/Math.sqrt(sx)).toFixed(4)+') translate(0 32.5)';
-    if(!hooksGone){hL.setAttribute('transform',hk(xl,0,k,rotL,sx));hR.setAttribute('transform',hk(xr,0,k,rotR,sx))}else if($('hooks').style.visibility!=='hidden')$('hooks').style.visibility='hidden';hookPos=[xl,xr];
+    if(!hooksGone){hL.setAttribute('transform',hk(xl,0,k,rotL,sx));hR.setAttribute('transform',hk(xr,0,k,rotR,sx))}hookPos=[xl,xr];
     const out=t<T_BACK,back=t>=T_BACK&&t<T_DOCK+30;
     /* the rail they run on */
     if(!hooksGone&&t>=T_OUT){const [c,y]=wp(291.4,-32.5),pl=wp(xl,-32.5)[0],pr=wp(xr,-32.5)[0];
@@ -205,7 +208,7 @@ function frame(now){if(!running)return;requestAnimationFrame(frame);const t=now-
       if(L.tc<0&&impactT>0){const [jx,jy,jr]=shk(L,t),cl=L.x-OFF(L.i);L.g.setAttribute('transform','translate('+(OFF(L.i)+cl+sqx(L.x,t)+jx).toFixed(2)+' '+(-32.5+jy).toFixed(2)+') rotate('+jr.toFixed(2)+') translate('+(-cl)+' 32.5)')}
       if(L.tc>=0&&L.tl<0){const k=t-L.tc,dir=L.x<LC?-1:1,ki=impactT>0&&(L.i===0||L.i===9)?t-impactT:-1,jk=ki>=0?-dir*4.5*Math.exp(-ki/110)*Math.sin(ki/22):0,j=(k<600?Math.sin(clamp(k/600)*Math.PI*2)*Math.exp(-k/180)*10:0)+jk*dir,o=OFF(L.i),cl=L.x-o,rt=k<600?Math.sin(clamp(k/600)*Math.PI*3)*Math.exp(-k/160)*4*dir:0;L.g.setAttribute('transform','translate('+(o+dir*j+cl+sqx(L.x,t)+shk(L,t)[0]).toFixed(2)+' '+(-32.5+shk(L,t)[1]).toFixed(2)+') rotate('+(rt+shk(L,t)[2]).toFixed(2)+') translate('+(-cl)+' 32.5)')}
       /* the generator: after the blast the letters power up one after another, outward from the R, flickering before they hold */
-      if(L.tl<0&&dockFx&&t-T_DOCK-CHG>=120+L.rank*115){L.tl=t;const [X,Y]=wp(L.x,-32.5);sparks(X,Y,MOBILE?4:9,rnd(2,5),420,.6,0,-1,2.6)}
+      if(L.tl<0&&dockFx&&t-T_DOCK-CHG>=120+L.rank*115){L.tl=t}
       if(L.tl>=0){const k=t-L.tl,seq=[1,0,1,0,0,1,0,1,1,0,1],st=Math.floor(k/45),on=st>=seq.length?1:seq[st];if(on!==L.on){L.on=on;L.ps.forEach(p=>{p.setAttribute('fill',on?(st>=seq.length?WH:'#ffffff'):'#3e4759');p.setAttribute('stroke-opacity',on?'0':'.85')})}if(on&&k<900){const [X,Y]=wp(L.x,-32),gw=(wp(L.x1,0)[0]-wp(L.x0,0)[0])*.9,a=.28*(1-k/900),gg=g2.createRadialGradient(X,Y,0,X,Y,gw);gg.addColorStop(0,'rgba(200,218,255,'+a+')');gg.addColorStop(1,'rgba(91,140,255,0)');g2.globalCompositeOperation='lighter';g2.fillStyle=gg;g2.fillRect(X-gw,Y-gw,gw*2,gw*2)}{const dir=L.x<LC?-1:1,b=k<700?Math.sin(clamp(k/700)*Math.PI)*Math.exp(-k/260)*14:0,sc=1+(k<500?.12*Math.exp(-k/120):0);const o=OFF(L.i),cl=L.x-o;L.g.setAttribute('transform','translate('+(o+dir*b+cl+sqx(L.x,t)).toFixed(2)+' -32.5) rotate('+shk(L,t)[2].toFixed(2)+') scale('+sc.toFixed(4)+') translate('+(-cl)+' 32.5)')}if(k>420&&!L.warm){L.warm=1;L.ps.forEach(p=>p.setAttribute('fill',WH))}
         const x=6.5*spring(clamp((k-460)/620));if(x!==L.sl){L.sl=x;L.bs.forEach(b=>b.style.transform='translateX('+x.toFixed(3)+'px)')}}});
     /* dock: the hooks return into the R, the name is complete */
@@ -243,13 +246,13 @@ function laser(gx,tl){const g=g2;const [c,y]=wp(LC,-32.5),u=wp(1,0)[0]-wp(0,0)[0
     if(Math.random()<.4+.6*k)for(let i=0;i<(MOBILE?1:2)+Math.round(k*(MOBILE?1:3));i++){const a=Math.random()*Math.PI*2,d=rr*rnd(3,7);sparks(c+Math.cos(a)*d,y+Math.sin(a)*d*.6,1,rnd(3,6)*(.5+k),260,.6,-Math.cos(a),-Math.sin(a),.15)}
     return}
   /* blast */
-  if(!laser.boom){laser.boom=1;cam.style.transform='';$('R3').removeAttribute('transform');flash(SOFTISH?.35:.7,300);sparks(c,y,MOBILE?50:120,MOBILE?11:16,900,.55);cam.animate([{transform:'scale(1.07)'},{transform:'scale(.995)',offset:.5},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'})}
+  if(!laser.boom){laser.boom=1;cam.style.transform='';$('R3').removeAttribute('transform');flash(SOFTISH?.35:.7,300);cam.animate([{transform:'scale(1.07)'},{transform:'scale(.995)',offset:.5},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.3,1)'})}
   if(tl<330){const k=tl/330,rr=w*(14+60*Math.pow(k,.6)),gb=g.createRadialGradient(c,y,0,c,y,rr);gb.addColorStop(0,'rgba(255,255,255,'+(1-k)+')');gb.addColorStop(.25,'rgba(170,195,255,'+(.7*(1-k))+')');gb.addColorStop(1,'rgba(91,140,255,0)');g.fillStyle=gb;g.fillRect(c-rr,y-rr,rr*2,rr*2)}
   if(tl<LGROW){const d=laserX(tl)*u,xl=Math.max(l,c-d),xr=Math.min(r,c+d);beam(g,xl,xr,y,1,w);[xl,xr].forEach(x=>{g.drawImage(SPS,x-30,y-30,60,60);g.drawImage(SPW,x-22,y-22,44,44)});
     if(Math.random()<.9){sparks(xl,y,2,rnd(2,6),420,.6,-1,-.2,1.2);sparks(xr,y,2,rnd(2,6),420,.6,1,-.2,1.2)}}
   else if(tl<LGROW+LHOLD+LRET){const k=tl-LGROW,f=k<LHOLD?1:1-clamp((k-LHOLD)/LRET);beam(g,l,r,y,Math.pow(f,1.6),w);
-    if(!laser.ends){laser.ends=1;hooksGone=true;$('hooks').style.visibility='hidden';
-      hookPos.forEach((hx,i)=>{const [X,Y]=wp(hx,-32.5),col=i?'91,140,255':'244,242,234',d=i?1:-1;for(let n=0;n<(MOBILE?9:16);n++){const a=(i?0:Math.PI)+(Math.random()-.5)*2.2,v=rnd(3,13);SHARDS.push({x:X+rnd(-8,8),y:Y+rnd(-10,10),vx:Math.cos(a)*v,vy:Math.sin(a)*v-rnd(0,3),r:Math.random()*6,vr:rnd(-.35,.35),s:rnd(3,9)*(wp(1,0)[0]-wp(0,0)[0]),c:col,l:rnd(700,1200)})}sparks(X,Y,MOBILE?14:30,10,700,i?.9:.15,d,0,2)});[l,r].forEach((x,i)=>sparks(x,y,MOBILE?10:22,8,600,.6,i?1:-1,0,1.6))}}}
+    if(!laser.ends){laser.ends=1;hooksGone=true;$('hooks').animate([{opacity:1},{opacity:0}],{duration:160,easing:'ease-out',fill:'forwards'});if(0)
+      hookPos.forEach((hx,i)=>{const [X,Y]=wp(hx,-32.5),col=i?'91,140,255':'244,242,234',d=i?1:-1;for(let n=0;n<(MOBILE?9:16);n++){const a=(i?0:Math.PI)+(Math.random()-.5)*2.2,v=rnd(3,13);SHARDS.push({x:X+rnd(-8,8),y:Y+rnd(-10,10),vx:Math.cos(a)*v,vy:Math.sin(a)*v-rnd(0,3),r:Math.random()*6,vr:rnd(-.35,.35),s:rnd(3,9)*(wp(1,0)[0]-wp(0,0)[0]),c:col,l:rnd(700,1200)})}0});[l,r].forEach((x,i)=>sparks(x,y,MOBILE?10:22,8,600,.6,i?1:-1,0,1.6))}}}
 function rect(){const a=$('letters').getBoundingClientRect(),b=$('R3').getBoundingClientRect(),x0=Math.min(a.left,b.left),x1=Math.max(a.right,b.right),y0=Math.min(a.top,b.top),y1=Math.max(a.bottom,b.bottom);return [x0,y0,x1-x0,y1-y0]}
 function done(){if(EMBED){try{parent.postMessage({t:'pm-intro-done',r:rect()},'*')}catch(e){}setTimeout(()=>{running=false},1500)}else{$('again').classList.add('on');setTimeout(()=>{running=false},4000)}}
 function finalState(){mark.style.visibility='hidden';zoom.style.transform='';LT.forEach(L=>{L.g.setAttribute('transform','translate('+OFF(L.i)+' 0)');L.g.style.opacity=1});['letters','rG'].forEach(id=>$(id).style.visibility='visible');split(R3);R3.bs.forEach(b=>b.style.transform='translateX(6.5px)');LT.forEach(L=>{L.ps.forEach(p=>{p.setAttribute('fill',WH);p.setAttribute('stroke-opacity','0')});L.pr.removeAttribute('clip-path');split(L);L.bs.forEach(b=>b.style.transform='translateX(6.5px)')});tag.innerHTML='INTERACTIVE<i></i>'}
