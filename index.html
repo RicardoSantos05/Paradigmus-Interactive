@@ -2,6 +2,9 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
+<script>/* decided before the first paint: if the intro will play, the black cover is up from the very first frame, so the site never flashes before it */
+(function(){try{var R=/[?&]intro\b/.test(location.search)||location.hash==='#intro',nv=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0],seen=!R&&!!nv&&nv.type==='reload',red=matchMedia('(prefers-reduced-motion: reduce)').matches;try{red=red||localStorage.getItem('pm-motion')==='off'}catch(e){}
+if(!red&&!seen)document.documentElement.classList.add('js-intro','pre')}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paradigmus Interactive</title>
 <meta name="theme-color" content="#060812">
@@ -1250,7 +1253,7 @@ addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.met
 /* ===== intro: emblem, a thin line that fills, then the world ===== */
 (()=>{
   const hero=$('#inicio'),IQ=(location.search.match(/[?&]intro=(\d)/)||[])[1],IF=IQ==='1'?'intro.html':IQ==='2'?'intro2.html':IQ==='3'?'intro3.html':IQ==='5'?'intro5.html':'intro4.html',REPLAY=/[?&]intro\b/.test(location.search)||location.hash==='#intro';let seen=false;try{const nv=performance.getEntriesByType('navigation')[0];seen=!REPLAY&&!!nv&&nv.type==='reload'}catch(e){}   // every visit plays it; a refresh does not
-  if(reduce||seen){hero.classList.add('on');worlds.start();return}
+  if(reduce||seen){root.classList.remove('js-intro','pre');hero.classList.add('on');worlds.start();return}
   root.classList.add('js-intro','pre');try{history.scrollRestoration='manual'}catch(e){}scrollTo(0,0);   // the intro always lands on the top of the page, even when replayed from the footer
   worlds.pause();
   /* the intro is the cinematic: the two brothers, the <R>, the hooks and the laser. It tells us when it is done. */
