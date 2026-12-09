@@ -1249,7 +1249,7 @@ addEventListener('keydown',e=>{if((e.key==='p'||e.key==='P')&&!e.ctrlKey&&!e.met
 
 /* ===== intro: emblem, a thin line that fills, then the world ===== */
 (()=>{
-  const hero=$('#inicio'),IQ=(location.search.match(/[?&]intro=(\d)/)||[])[1],IF=IQ==='1'?'intro.html':IQ==='2'?'intro2.html':IQ==='3'?'intro3.html':'intro4.html',REPLAY=/[?&]intro\b/.test(location.search)||location.hash==='#intro';let seen=false;try{const nv=performance.getEntriesByType('navigation')[0];seen=!REPLAY&&!!nv&&nv.type==='reload'}catch(e){}   // every visit plays it; a refresh does not
+  const hero=$('#inicio'),IQ=(location.search.match(/[?&]intro=(\d)/)||[])[1],IF=IQ==='1'?'intro.html':IQ==='2'?'intro2.html':IQ==='3'?'intro3.html':IQ==='5'?'intro5.html':'intro4.html',REPLAY=/[?&]intro\b/.test(location.search)||location.hash==='#intro';let seen=false;try{const nv=performance.getEntriesByType('navigation')[0];seen=!REPLAY&&!!nv&&nv.type==='reload'}catch(e){}   // every visit plays it; a refresh does not
   if(reduce||seen){hero.classList.add('on');worlds.start();return}
   root.classList.add('js-intro','pre');try{history.scrollRestoration='manual'}catch(e){}scrollTo(0,0);   // the intro always lands on the top of the page, even when replayed from the footer
   worlds.pause();
@@ -1738,6 +1738,20 @@ if(S){
   addEventListener('paradigm',e=>{if(over)setTimeout(peekOn,0);S.color(e.detail.cy,reduce());if(!btn.classList.contains('pulse')){btn.classList.add('pulse');clearTimeout(btn._pt);btn._pt=setTimeout(()=>btn.classList.remove('pulse'),1300)}});
   document.addEventListener('visibilitychange',()=>S.hidden(document.hidden));
 }
+</script>
+<script>
+/* the R's depth shades are colour-mixes of --cy. Some browsers drop them while --cy is in transition (the depth vanishes, then pops back),
+   so they are painted here as plain colours, following --cy frame by frame through every paradigm change */
+(()=>{const root=document.documentElement,RX=/color-mix\(in srgb,\s*var\(--cy\)\s*([\d.]+)%,\s*(#[0-9a-f]{6})\)/i;
+  const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  function grab(){let n=0;document.querySelectorAll('[style*="var(--cy)"]').forEach(e=>{if(e.dataset.mx)return;const st=e.getAttribute('style')||'',m=st.match(RX);if(m)e.dataset.mx=m[1]+','+m[2];else if(/(^|;)\s*fill:\s*var\(--cy\)\s*(;|$)/.test(st))e.dataset.mx='100,#000000';else return;n++});return n}
+  function cy(){const v=getComputedStyle(root).getPropertyValue('--cy').trim(),m=v.match(/\d+(\.\d+)?/g);if(v[0]==='#')return hx(v);return m?m.slice(0,3).map(Number):[91,140,255]}
+  function paint(){const c=cy();document.querySelectorAll('[data-mx]').forEach(e=>{const [p,d]=e.dataset.mx.split(','),k=+p/100,D=hx(d);e.style.fill='rgb('+c.map((v,i)=>Math.round(v*k+D[i]*(1-k))).join(',')+')'})}
+  let until=0,raf=0;function run(){paint();raf=performance.now()<until?requestAnimationFrame(run):0}
+  function kick(ms){grab();until=performance.now()+ms;if(!raf)raf=requestAnimationFrame(run)}
+  addEventListener('paradigm',()=>kick(1900));addEventListener('load',()=>kick(300));kick(300);
+  let mo=0;new MutationObserver(()=>{if(mo)return;mo=setTimeout(()=>{mo=0;if(grab())paint()},120)}).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
