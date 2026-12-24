@@ -68,6 +68,7 @@ p{margin:0 0 1em;max-width:64ch}
 .btn.cy{border-color:transparent;background:none;padding-inline:4px;text-decoration:underline;text-underline-offset:6px;text-decoration-color:var(--cy)}
 /* header */
 .top{position:fixed;inset:0 0 auto;z-index:60;transition:background .4s,border-color .4s;border-bottom:1px solid transparent}
+.top::after{content:"";position:absolute;left:0;right:0;top:100%;height:60px;background:linear-gradient(var(--bg0),var(--bg0) 30%,color-mix(in srgb,var(--bg0) 60%,transparent) 62%,transparent);opacity:0;transition:opacity .4s;pointer-events:none}.top.solid::after{opacity:1}
 .top.solid{background:color-mix(in srgb,var(--bg0) 84%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-color:var(--line)}
 .bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;min-height:72px;padding-inline:max(4vw,16px)}
 .brand{justify-self:start;display:flex;align-items:center;gap:12px;text-decoration:none}
@@ -186,7 +187,8 @@ p{margin:0 0 1em;max-width:64ch}
 @keyframes btslide{0%{transform:translateX(0)}30%{transform:translateX(-5px)}45%{transform:translateX(-5px)}100%{transform:translateX(0)}}
 @keyframes lnfire{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
 .shift kbd{font:500 .8rem/1 "JetBrains Mono",monospace;border:1px solid var(--line);padding:4px 7px;color:var(--mute)}
-.h-floor{position:relative;z-index:3;align-self:end}
+.h-floor{position:relative;align-self:end}
+.hero .h-top,.hero .h-meta{position:relative;z-index:6}.hero .wel,.hero .h-meta{pointer-events:none}
 .word{z-index:4}
 .h-meta{position:relative;z-index:1;pointer-events:none}
 html.dragging,html.dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
@@ -562,7 +564,7 @@ html.palx *,html.palx *::before,html.palx *::after{transition-property:transform
 @keyframes pgk{0%{transform:scaleX(0)}.4%{transform:scaleX(var(--s0,0))}100%{transform:scaleX(var(--s1,1))}}
 @keyframes rtk{from{transform:translateX(var(--ra,0px))}to{transform:translateX(var(--rb,0px))}}
 /* phones: no live blur behind the header (it has to be recomputed on every scrolled frame); a slightly denser background looks the same */
-.coarse .top.solid{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--bg0) 94%,transparent)}
+.coarse .top.solid{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg0)}
 .coarse dialog::backdrop{backdrop-filter:none;background:rgba(4,6,8,.92)}
 .wov{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:5}
 .word.pwh span{visibility:hidden}
@@ -1163,6 +1165,7 @@ const word=(()=>{
       halves(0,0);
       const b=oc.transferToImageBitmap();tr.push(b);list.push({b,ox:-w/2-pad,oy:-h/2-pad,dw:oc.width/S,dh:oc.height/S})});
     PW.postMessage({t:'bm',list},tr)}
+  let lastRS=null;addEventListener('paradigm',()=>{if(!OV||!lastRS)return;[60,300,600,900,1250,1600].forEach(d=>setTimeout(()=>{if(pwOn&&lastRS)makeBM(lastRS)},d))});
   function ovSize(R){const d=Math.min(devicePixelRatio||1,2),k=R.width+'x'+R.height+'@'+d;if(k===ovKey)return;ovKey=k;PW.postMessage({t:'size',w:Math.round(R.width*d),h:Math.round(R.height*d),dpr:d})}
   /* while the letters are loose, a touch on one of them grabs it (and does not scroll or press what is underneath) */
   function hitTest(x,y){const P=pos||(home.length?Float32Array.from(home.flatMap(h=>[h.x,h.y,0])):null);if(!P)return -1;
@@ -1184,7 +1187,7 @@ const word=(()=>{
   window.__fireFault=fireFault;
   function activate(gx,gy){wd.classList.add('loose');
     if(PW&&!reduce){backing=false;if(!pwOn){const R=hero.getBoundingClientRect();home=[];if(!OV)L.forEach(s=>{s.style.transition='';s.style.transform=''});const RS=L.map(s=>s.getBoundingClientRect());sz=RS.map(r=>[r.width,r.height]);
-        if(OV){ovSize(R);makeBM(RS);hitOnF()}
+        if(OV){ovSize(R);makeBM(RS);lastRS=RS;[450,1000,1600].forEach(d=>setTimeout(()=>{if(pwOn&&lastRS)makeBM(lastRS)},d));hitOnF()}
         const b=RS.map(r=>{const h={x:r.left-R.left+r.width/2,y:r.top-R.top+r.height/2};home.push(h);return [h.x,h.y,r.width*.86,r.height*.7]});PW.postMessage({t:'start',W:R.width,H:R.height,b,gx,gy,em:parseFloat(getComputedStyle(wd).fontSize)});pwOn=true}
       else PW.postMessage({t:'grav',gx,gy});schedule();return true}
     if(!needMt()||reduce)return false;
